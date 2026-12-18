@@ -1,85 +1,91 @@
-# IBM HR Analytics: Employee Attrition Prediction & Churn Management
+# Previsão de Saída de Colaboradores | IBM HR Analytics
 
-[![Python](https://img.shields.io/badge/Python-3.10%252B-blue.svg)](https://www.python.org/)
-[![Scikit-Learn](https://img.shields.io/badge/Library-Scikit_Learn-orange.svg)](https://scikit-learn.org/)
-[![Streamlit](https://img.shields.io/badge/App-Streamlit-red.svg)](https://streamlit.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[English](README.md) | [Português](README.pt.md)
+
+![Python](https://img.shields.io/badge/Python-3.10+-blue) ![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-orange) ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-yellow)
+
+Projeto de machine learning que prevê quais os colaboradores em risco de saída, para que os Recursos Humanos atuem antes da demissão. Comparam-se três modelos de classificação, escolhidos pelo **recall**, porque deixar escapar uma saída custa mais do que uma reunião individual a mais.
+
+> **Nota sobre os dados:** o conjunto IBM HR Analytics Employee Attrition é **público e fictício** (criado por cientistas de dados da IBM). Os resultados ilustram o método e não descrevem uma empresa real.
+
+## Resultados em resumo
+
+| Métrica | Valor |
+|---|---|
+| Colaboradores analisados | 1.470 (16,12% saíram) |
+| Modelo escolhido | Regressão Logística |
+| Recall em validação cruzada (5 partições) | **71% ± 4** |
+| ROC-AUC em validação cruzada (5 partições) | **0,824 ± 0,024** |
+| Recall no conjunto de teste de 294 colaboradores | 61,7% (29 de 47 saídas) |
+| Precision no conjunto de teste | 35% |
+
+No conjunto de teste, os alertas têm **2,2 vezes mais probabilidade de ser saídas reais** do que uma escolha ao acaso (35% de precision contra 16% de taxa base), mas cerca de 2 em cada 3 alertas são falsos alarmes.
+
+![Matriz de confusão](images/churn_confusion_matrix.png)
+
+## Metodologia
+
+1. **Dados:** 1.470 colaboradores (1.233 ficaram, 237 saíram: 83,88% / 16,12%). Foram removidas 4 colunas constantes ou de identificação.
+2. **Pré-processamento:** one-hot encoding nas variáveis categóricas; `StandardScaler` ajustado só ao conjunto de treino, para evitar fuga de dados; divisão estratificada 80/20.
+3. **Desbalanceamento:** `class_weight='balanced'`. Os modelos são avaliados por recall, F1 e ROC-AUC, e não pela accuracy.
+4. **Modelos:** Regressão Logística, Árvore de Decisão (profundidade 5) e Random Forest (profundidade 6).
+5. **Validação:** conjunto de teste e validação cruzada estratificada com 5 partições.
+
+## Comparação de modelos
+
+| Modelo | Precision | Recall | F1 | ROC-AUC | Recall treino → teste | Recall (CV 5) | ROC-AUC (CV 5) |
+|---|---|---|---|---|---|---|---|
+| **Regressão Logística** (escolhida) | 0,35 | **61,7%** | 0,44 | **0,798** | 79,5% → 61,7% | **0,71 ± 0,04** | **0,824 ± 0,024** |
+| Árvore de Decisão | 0,36 | 53,2% | 0,43 | 0,652 | 72,6% → 53,2% | 0,57 ± 0,05 | 0,697 ± 0,028 |
+| Random Forest | 0,50 | 34,0% | 0,41 | 0,768 | 81,6% → 34,0% | 0,43 ± 0,03 | 0,794 ± 0,024 |
+
+Precision, recall, F1 e ROC-AUC (primeiras colunas) medem-se no conjunto de teste.
+
+![Comparação de modelos](images/churn_model_comparison.png)
+
+**Porquê a Regressão Logística:** tem o maior recall no teste e na validação cruzada, e o melhor ROC-AUC. A Random Forest atinge 84% de accuracy, o mesmo que prever que ninguém sai (84,0% do conjunto de teste ficou), mas apanha só 34% das saídas. O seu recall também desce de 81,6% no treino para 34,0% no teste, sinal claro de overfitting.
+
+## O que está associado à saída
+
+- **Horas extra:** 30,5% dos colaboradores com horas extra saíram, contra 10,4% dos restantes (2,9 vezes mais).
+- **Início de carreira:** o primeiro corte da árvore de decisão está nos **2,5 anos** de experiência total.
+- **Colaboradores experientes:** as horas extra e o rendimento mensal são os cortes decisivos da árvore.
+- **Coeficientes da Regressão Logística:** horas extra, viagens frequentes e anos desde a última promoção associam-se a maior risco; experiência total, anos com o mesmo gestor e satisfação com o trabalho e o ambiente, a menor risco.
+
+![Associações](images/churn_drivers.png)
+
+São associações num conjunto fictício, e não causas. `JobLevel` e `MonthlyIncome` estão muito correlacionadas, por isso os seus coeficientes não se interpretam individualmente.
+
+## Limitações
+
+- O conjunto de teste tem apenas 47 saídas, por isso o recall é incerto (cerca de 47–74% a 95% de confiança). A validação cruzada é o valor mais fiável.
+- Não houve otimização de hiperparâmetros nem do limiar de decisão.
+- Conjunto de dados fictício. O modelo está guardado com `joblib`, mas não foi colocado em produção.
+
+## Estrutura do repositório
+
+```
+├── hr_attrition_prediction.ipynb   Análise, modelos e avaliação
+├── images/                         Figuras usadas neste README
+├── models/                         Modelo guardado (joblib)
+├── README.md                       Documentação em inglês
+└── README.pt.md                    Documentação em português
+```
+
+## Como executar
+
+```bash
+git clone https://github.com/litomanen/hr_attrition_prediction.git
+cd hr_attrition_prediction
+pip install pandas numpy scikit-learn matplotlib seaborn joblib jupyter
+jupyter notebook hr_attrition_prediction.ipynb
+```
+
+Descarrega o conjunto IBM HR Analytics Employee Attrition & Performance (disponível no Kaggle) e coloca o CSV onde o notebook o lê.
 
 ---
 
-## 🇵🇹 Português
-
-### Sobre o Projeto
-Este projeto de Machine Learning aborda a **rotatividade voluntária de colaboradores (*Employee Attrition*)**. O objetivo principal é desenvolver um modelo preditivo capaz de identificar precocemente funcionários em risco de saída, permitindo que a equipa de Recursos Humanos transite de uma gestão reativa para uma **estratégia preditiva de retenção de talentos**.
-
-### Recursos Tecnológicos
-* **Linguagem:** Python
-* **Manipulação e Análise:** Pandas, NumPy
-* **Machine Learning & Pré-processamento:** Scikit-Learn (`LogisticRegression`, `DecisionTreeClassifier`, `RandomForestClassifier`, `StandardScaler`)
-* **Persistência de Modelos:** Joblib
-* **Interface & Visualização:** Streamlit, Matplotlib, Seaborn
-
----
-
-### Metodologia e Resultados
-
-1. **Tratamento de Desbalanceamento:** O dataset apresentava forte assimetria (**83.87% Permanece / 16.13% Saiu**). Utilizou-se o parâmetro `class_weight='balanced'` para penalizar os erros na classe minoritária e maximizar o *Recall*.
-2. **Engenharia de Atributos:** Aplicação de *One-Hot Encoding* (`pd.get_dummies`) para variáveis categóricas e padronização contínua com *StandardScaler*.
-3. **Avaliação e Seleção do Modelo:**
-   A prioridade estratégica foi maximizar a deteção de saídas reais (*Recall*), evitando os custos elevados de falsos negativos.
-
-| Modelo | Precision (Classe 1) | Recall (Classe 1) | F1-Score | ROC-AUC | Accuracy Geral | Diagnóstico |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Logistic Regression (Escolhido)** | 0.35 | **0.62** | **0.44** | **0.7983** | 0.7517 | **Equilibrado / Produção** |
-| **Decision Tree (depth=5)** | 0.36 | 0.53 | 0.43 | 0.6517 | 0.7721 | Equilibrado |
-| **Random Forest (depth=6)** | **0.50** | 0.34 | 0.41 | 0.7683 | **0.8401** | *Overfitting Acentuado* |
-
-**Justificativa Técnica:** Embora o *Random Forest* apresente maior *Accuracy* global (84%), sofreu de *overfitting* acentuado e falhou criticamente na captura de saídas reais (*Recall* de apenas 34%). A **Regressão Logística** foi selecionada por garantir estabilidade, excelente capacidade de generalização e o **maior Recall (62%) e ROC-AUC (0.7983)**.
-
----
-
-### Principais Insights de Negócio
-* **Horas Extraordinárias (`OverTime`):** O principal motor de aceleração do *churn*.
-* **Experiência Total (`TotalWorkingYears`):** Maior volatilidade e risco de saída concentrados em perfis juniores nos primeiros anos.
-* **Rendimento Mensal (`MonthlyIncome`):** Fator crítico de fixação salarial face à exigência das funções.
-
----
-
-## 🇬🇧 English
-
-### About the Project
-This Machine Learning project focuses on predicting and mitigating voluntary **Employee Attrition**. The primary goal is to build a robust predictive model that identifies high-risk employees early, empowering Human Resources teams to shift from reactive management to a **proactive talent retention strategy**.
-
-### Tech tools
-* **Language:** Python
-* **Data Manipulation:** Pandas, NumPy
-* **Machine Learning & Preprocessing:** Scikit-Learn (`LogisticRegression`, `DecisionTreeClassifier`, `RandomForestClassifier`, `StandardScaler`)
-* **Model Persistence:** Joblib
-* **Deployment & Visualization:** Streamlit, Matplotlib, Seaborn
-
----
-
-### Methodology & Results
-
-1. **Handling Class Imbalance:** The dataset showed severe class imbalance (**83.87% Retained / 16.13% Attrition**). Applied `class_weight='balanced'` to penalize misclassifications on the minority class and boost *Recall*.
-2. **Feature Engineering:** *One-Hot Encoding* (`pd.get_dummies`) for categorical features and continuous scaling using *StandardScaler*.
-3. **Model Evaluation & Selection:**
-   The strategic priority was maximizing the detection of actual departures (*Recall*), mitigating the high business costs of false negatives.
-
-| Model | Precision (Class 1) | Recall (Class 1) | F1-Score | ROC-AUC | Overall Accuracy | Diagnosis |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Logistic Regression (Selected)** | 0.35 | **0.62** | **0.44** | **0.7983** | 0.7517 | **Balanced / Production** |
-| **Decision Tree (depth=5)** | 0.36 | 0.53 | 0.43 | 0.6517 | 0.7721 | Balanced |
-| **Random Forest (depth=6)** | **0.50** | 0.34 | 0.41 | 0.7683 | **0.8401** | *Severe Overfitting* |
-
-**Technical Rationale:** Although *Random Forest* yielded higher overall accuracy (84%), it suffered from severe overfitting and failed to capture true churn cases (*Recall* dropped to 34%). **Logistic Regression** was chosen for its stability, robust generalization, and **highest Recall (62%) and ROC-AUC (0.7983)**.
-
----
-
-### 💡 Key Business Insights
-* **Overtime (`OverTime`):** Identified as the primary driver accelerating employee attrition.
-* **Total Working Years (`TotalWorkingYears`):** Higher turnover vulnerability observed among junior profiles during early tenure.
-* **Monthly Income (`MonthlyIncome`):** Serves as a critical retention lever relative to job demands.
+Parte do meu [portefólio de análise de dados](https://github.com/litomanen).
 
 ---
 
